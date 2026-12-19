@@ -1,0 +1,12 @@
+.venv
+.git
+__pycache__
+*.db
+models/model.joblib
+tests
+.env
+.env.*
+.pytest_cache
+*.sqlite
+*.sqlite3
+pay_in_4.db

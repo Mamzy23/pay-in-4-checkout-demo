@@ -1,0 +1,128 @@
+{
+  "model": "logistic_regression",
+  "trained_at": "2026-12-19T16:20:34+00:00",
+  "dataset": "UCI Statlog (German Credit Data), 1,000 applicants, CC BY 4.0",
+  "features_used": [
+    "checking_account",
+    "credit_history",
+    "purpose",
+    "savings",
+    "employment",
+    "property",
+    "other_installment_plans",
+    "housing",
+    "job",
+    "duration_months",
+    "amount",
+    "installment_rate",
+    "residence_years",
+    "existing_credits",
+    "dependents"
+  ],
+  "features_excluded": [
+    "personal_status_sex",
+    "age",
+    "foreign_worker",
+    "telephone",
+    "other_debtors"
+  ],
+  "cost_matrix": {
+    "false_approve": 5.0,
+    "false_decline": 1.0
+  },
+  "decision_threshold": 0.14,
+  "model_comparison": {
+    "logistic_regression": {
+      "cv_roc_auc": 0.7683
+    },
+    "gradient_boosting": {
+      "cv_roc_auc": 0.786
+    }
+  },
+  "test_set": {
+    "n": 200,
+    "roc_auc": 0.7942,
+    "brier_score": 0.1598,
+    "approval_rate": 0.265,
+    "default_rate_among_approved": 0.113,
+    "default_rate_overall": 0.3,
+    "expected_cost_per_applicant": 0.615,
+    "expected_cost_if_approve_all": 1.5,
+    "confusion": {
+      "declined_defaulters": 54,
+      "approved_defaulters": 6,
+      "declined_good": 93,
+      "approved_good": 47
+    }
+  },
+  "fairness_check": {
+    "personal_status_sex": {
+      "groups": {
+        "female": {
+          "n": 61,
+          "approval_rate": 0.262,
+          "default_rate_actual": 0.328
+        },
+        "male": {
+          "n": 139,
+          "approval_rate": 0.266,
+          "default_rate_actual": 0.288
+        }
+      },
+      "approval_rate_ratio_min_over_max": 0.985
+    },
+    "age_group": {
+      "groups": {
+        "25_plus": {
+          "n": 161,
+          "approval_rate": 0.292,
+          "default_rate_actual": 0.255
+        },
+        "under_25": {
+          "n": 39,
+          "approval_rate": 0.154,
+          "default_rate_actual": 0.487
+        }
+      },
+      "approval_rate_ratio_min_over_max": 0.527
+    },
+    "foreign_worker": {
+      "groups": {
+        "no": {
+          "n": 6,
+          "approval_rate": 0.167,
+          "default_rate_actual": 0.167
+        },
+        "yes": {
+          "n": 194,
+          "approval_rate": 0.268,
+          "default_rate_actual": 0.304
+        }
+      },
+      "approval_rate_ratio_min_over_max": 0.623
+    }
+  },
+  "dataset_quirks_and_production_caveats": {
+    "no_checking_account": {
+      "what": "Applicants with no checking account (code A14) defaulted far LESS often than applicants with a low or negative balance.",
+      "n_no_account": 394,
+      "default_rate_no_account": 0.117,
+      "default_rate_overall": 0.3,
+      "default_rate_by_checking_account": {
+        "0_to_200": 0.39,
+        "200_plus": 0.222,
+        "negative": 0.493,
+        "none": 0.117
+      },
+      "why": "A verified artifact of the 1994 data (the same counts reproduce straight from the raw file), not a pipeline bug. A likely (unverified) explanation: those customers were established borrowers whose finances were held elsewhere, so 'no account on file' is not the same as 'no account today'.",
+      "production": "A GCC BNPL lender would not use this field. It would underwrite on AECB (UAE) or SIMAH (Saudi Arabia) bureau data, open-banking cash-flow data and the shopper's own repayment history on the platform.",
+      "in_this_demo": "The model keeps the signal, which is why a shopper with no account scores well. The Strong preset uses a healthy balance instead, so its explanation reads naturally."
+    }
+  },
+  "limitations": [
+    "1,000 applicants from 1970s-90s Germany: a stand-in for real BNPL data.",
+    "A production model would add bureau data (e.g. AECB in the UAE) and in-app repayment behaviour.",
+    "Selection bias: 'credit with other lenders' scores as lower risk than 'paying on time', because those applicants were pre-screened by other lenders. The API never cites on-time repayment as a reason to decline.",
+    "Excluding protected attributes does not by itself guarantee fair outcomes; the fairness check above is monitored, not solved."
+  ]
+}

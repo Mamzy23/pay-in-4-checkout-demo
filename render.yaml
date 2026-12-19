@@ -1,0 +1,14 @@
+# Render blueprint: a free web service built from the Dockerfile.
+# The free tier has no persistent disk, so SQLite data resets on each deploy or restart.
+# That is fine for a demo; use a Render Postgres or a paid disk for real data.
+services:
+  - type: web
+    name: pay-in-4-checkout
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_PATH
+        value: /data/pay_in_4.db

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pay in 4 checkout demo</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #fff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e2dc;
+    --accent: #2f5d50; --accent-soft: #e3eee9; --warn: #a8461f; --warn-soft: #f8e9e1; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 20px 28px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+  header nav a { color: var(--muted); margin-left: 18px; text-decoration: none; font-size: 14px; }
+  header nav a:hover { color: var(--ink); }
+  main { max-width: 1080px; margin: 28px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  h2 { font-size: 15px; margin: 0 0 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  .item { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .item small { color: var(--muted); display: block; }
+  .qty { display: flex; align-items: center; gap: 6px; }
+  .qty button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-size: 16px; }
+  .total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 600; margin: 16px 0 4px; }
+  .split-preview { background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-top: 10px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  select, input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; background: #fff; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .presets button { flex: 1; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line); background: #fff; cursor: pointer; font: inherit; }
+  .presets button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .cta { margin-top: 18px; width: 100%; padding: 13px; border: 0; border-radius: 11px; background: var(--ink); color: #fff; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  .cta:disabled { opacity: .5; cursor: progress; }
+  .cta.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+  .badge.ok { background: var(--accent-soft); color: var(--accent); }
+  .badge.no { background: var(--warn-soft); color: var(--warn); }
+  .muted { color: var(--muted); font-size: 14px; }
+  ul.reasons { padding-left: 18px; margin: 8px 0; }
+  .bars { margin: 10px 0 4px; }
+  .bar { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; font-size: 13px; margin: 5px 0; }
+  .bar .track { position: relative; height: 10px; background: var(--bg); border-radius: 5px; }
+  .bar .fill { position: absolute; top: 0; height: 10px; border-radius: 5px; }
+  .bar .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+  .schedule { list-style: none; padding: 0; margin: 12px 0; }
+  .schedule li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); }
+  .dot.paid { background: var(--accent); border-color: var(--accent); }
+  .dot.late { background: var(--warn); border-color: var(--warn); }
+  .dot.overdue_in_grace { border-color: var(--warn); }
+  .pill { font-size: 12px; color: var(--muted); }
+  .pill.late { color: var(--warn); font-weight: 600; }
+  .row { display: flex; gap: 10px; align-items: end; }
+  .row > * { flex: 1; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 10px; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .empty p { margin: 0; }
+  .empty .steps { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; font-size: 12px; opacity: .6; }
+  .empty .steps span:not(.arrow) { border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; }
+  #result { align-self: start; position: sticky; top: 24px; transition: opacity .15s; }
+  #result.stale > *:not(.stale-note) { opacity: .4; }
+  .stale-note { display: none; background: #fff6d6; color: #6b5200; border-radius: 9px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
+  #result.stale .stale-note { display: block; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg label { flex: 1; margin: 0; text-align: center; padding: 8px; cursor: pointer; font-size: 13px; color: var(--ink); }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .stage { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; margin-left: 6px; }
+  .stage.current { background: var(--accent-soft); color: var(--accent); }
+  .stage.reminder { background: #fff6d6; color: #6b5200; }
+  .stage.frozen, .stage.bureau_reported { background: var(--warn-soft); color: var(--warn); }
+  .events { list-style: none; padding: 0; margin: 8px 0; font-size: 13px; }
+  .events li { padding: 4px 0 4px 14px; border-left: 2px solid var(--line); color: var(--muted); }
+  .events li b { color: var(--ink); font-weight: 600; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pay in 4 · checkout demo</h1>
+  <nav><a href="/docs">API docs</a><a href="/model-card">Model card</a></nav>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Your cart · Demo Electronics</h2>
+    <div id="cart"></div>
+    <div class="total"><span>Total</span><span id="total">AED 0.00</span></div>
+    <div class="split-preview" id="preview"></div>
+
+    <h2 style="margin-top:24px">Shopper profile</h2>
+    <p class="muted" style="margin-top:-6px">Pick a preset or edit the details. The model never sees age, sex or nationality.</p>
+    <div class="presets" id="presets"></div>
+    <details id="advanced">
+      <summary>Edit profile details</summary>
+      <div class="grid2" id="fields"></div>
+    </details>
+    <label for="cadence">Payment schedule</label>
+    <select id="cadence"><option value="monthly">4 monthly payments</option><option value="biweekly">4 payments every 2 weeks</option></select>
+    <label>Missed payments</label>
+    <div class="seg" id="feemode">
+      <label><input type="radio" name="fee" value="zero_fee" checked>No late fees (Sharia-compliant)</label>
+      <label><input type="radio" name="fee" value="late_fee">Late fee, to compare</label>
+    </div>
+    <button class="cta" id="pay">Continue with Pay in 4</button>
+  </section>
+
+  <section class="card" id="result"><div class="empty"><p>Your decision will appear here.</p><div class="steps" aria-hidden="true"><span>Policy rules</span><span class="arrow">→</span><span>Risk score</span><span class="arrow">→</span><span>Payment plan</span></div></div></section>
+</main>
+<footer>Portfolio project. Model trained on the public UCI German Credit dataset. Not a real lender.</footer>
+
+<script>
+const CART = [
+  { name: "Wireless headphones", note: "Noise cancelling", price: 899.00, qty: 1 },
+  { name: "Smartwatch", note: "44 mm, GPS", price: 1349.00, qty: 1 },
+  { name: "USB-C charger", note: "65 W", price: 129.50, qty: 1 },
+];
+const FIELDS = {
+  checking_account: ["Current account balance", {"negative":"Overdrawn","0_to_200":"Low","200_plus":"Healthy","none":"No account on file"}],
+  savings: ["Savings", {"under_100":"Low","100_to_500":"Modest","500_to_1000":"Good","1000_plus":"Strong","none_or_unknown":"Not shared"}],
+  credit_history: ["Repayment history", {"existing_paid_on_time":"Paying on time","all_paid_at_this_bank":"All paid at one lender","no_credits_or_all_paid":"No credit history","past_delays":"Some late payments","critical_or_other_credits":"Credit with other lenders"}],
+  employment: ["Time in current job", {"unemployed":"Not employed","under_1y":"Under 1 year","1_to_4y":"1 to 4 years","4_to_7y":"4 to 7 years","7y_plus":"7+ years"}],
+  job: ["Employment type", {"unskilled":"Unskilled","skilled":"Skilled","highly_skilled":"Highly skilled / self-employed","unemployed_nonresident":"Not employed"}],
+  housing: ["Housing", {"own":"Homeowner","rent":"Renting","free":"Rent-free"}],
+  property: ["Assets", {"real_estate":"Property","savings_or_insurance":"Savings or insurance","car_or_other":"Car or other","none_or_unknown":"None on file"}],
+  other_installment_plans: ["Other instalment plans", {"none":"None","stores":"With stores","bank":"With a bank"}],
+  purpose: ["What you're buying", {"electronics":"Electronics","appliances":"Appliances","furniture":"Furniture","repairs":"Repairs","education":"Education","travel":"Travel","car_used":"Used car","car_new":"New car","business":"Business","retraining":"Retraining","other":"Other"}],
+  installment_rate: ["Instalments vs income (1 low, 4 high)", {1:"1",2:"2",3:"3",4:"4"}],
+  existing_credits: ["Existing credit lines", {1:"1",2:"2",3:"3",4:"4"}],
+  residence_years: ["Years at address", {1:"1",2:"2",3:"3",4:"4+"}],
+  dependents: ["Dependents", {1:"0 to 1",2:"2+"}],
+};
+const PRESETS = {
+  "Strong": { checking_account:"200_plus", savings:"500_to_1000", credit_history:"existing_paid_on_time", employment:"4_to_7y", property:"real_estate", housing:"own", installment_rate:2 },
+  "Borderline": { checking_account:"0_to_200", savings:"100_to_500", credit_history:"existing_paid_on_time", employment:"4_to_7y", property:"real_estate", housing:"rent", installment_rate:3 },
+  "Risky": { checking_account:"negative", savings:"under_100", credit_history:"no_credits_or_all_paid", employment:"under_1y", property:"none_or_unknown", housing:"rent", installment_rate:4, other_installment_plans:"bank" },
+};
+const DEFAULTS = { checking_account:"0_to_200", credit_history:"existing_paid_on_time", purpose:"electronics", savings:"under_100", employment:"1_to_4y", property:"car_or_other", other_installment_plans:"none", housing:"own", job:"skilled", installment_rate:2, residence_years:2, existing_credits:1, dependents:1 };
+const NUMERIC = ["installment_rate","existing_credits","residence_years","dependents"];
+const STAGES = { current: "On track", reminder: "Reminder sent", frozen: "Account paused", bureau_reported: "Bureau flag" };
+const LABELS = Object.fromEntries(Object.entries(FIELDS).map(([k, v]) => [k, v[0]]));
+LABELS.amount = "Order amount"; LABELS.duration_months = "Repayment period";
+
+let customerId = "shopper_" + Math.random().toString(36).slice(2, 8);
+let currentPlan = null;
+let today = new Date().toISOString().slice(0, 10);
+
+const $ = (id) => document.getElementById(id);
+const aed = (n) => "AED " + Number(n).toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+// Whole fils from an AED amount or string, so sums never pick up floating point error.
+const fils = (x) => Math.round(parseFloat(x) * 100);
+// Risk as a percentage that can never contradict the cutoff label: an approved score (below the cutoff)
+// is rounded DOWN to one decimal, so it can't show as "14.0%" next to "approve below 14%".
+function fmtRisk(p, threshold, approved) {
+  const tenths = approved ? Math.floor(p * 1000 + 1e-9) : Math.round(p * 1000);
+  const shown = approved ? Math.min(tenths, Math.ceil(threshold * 1000) - 1) : tenths;
+  return (shown / 10).toFixed(1) + "%";
+}
+const fmtDate = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+function total() { return CART.reduce((s, i) => s + Math.round(i.price * 100) * i.qty, 0) / 100; }
+
+function renderCart() {
+  $("cart").innerHTML = CART.map((it, idx) => `
+    <div class="item">
+      <div>${esc(it.name)}<small>${esc(it.note)} · ${aed(it.price)}</small></div>
+      <div class="qty"><button data-i="${idx}" data-d="-1" aria-label="Remove one">−</button><span>${it.qty}</span><button data-i="${idx}" data-d="1" aria-label="Add one">+</button></div>
+      <div>${aed(it.price * it.qty)}</div>
+    </div>`).join("");
+  const t = total();
+  $("total").textContent = aed(t);
+  const monthly = $("cadence").value === "monthly";
+  const noFees = feeMode() === "zero_fee";
+  const [first, rest] = split4(Math.round(t * 100));
+  $("preview").textContent = t <= 0 ? "Your cart is empty."
+    : first === rest
+      ? (monthly ? `4 interest-free monthly payments of ${aed(rest / 100)}.` : `4 interest-free payments of ${aed(rest / 100)} every 2 weeks.`)
+        + " First payment today." + (noFees ? " No late fees." : "")
+      : `${aed(first / 100)} today, then 3 × ${aed(rest / 100)} ${monthly ? "monthly" : "every 2 weeks"}. `
+        + (noFees ? "Interest-free, no late fees." : "Interest-free.") + ` Exactly ${aed(t)} in total.`;
+  markStale();
+}
+// Same rule as the API: split in whole fils, leftover fils go on the first payment.
+function split4(fils) { const base = Math.floor(fils / 4); return [base + fils % 4, base]; }
+function markStale() { if ($("result").dataset.has) $("result").classList.add("stale"); }
+$("cart").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const it = CART[+b.dataset.i]; it.qty = Math.max(0, Math.min(9, it.qty + +b.dataset.d)); renderCart();
+});
+$("cadence").addEventListener("change", renderCart);
+$("feemode").addEventListener("change", renderCart);
+const feeMode = () => document.querySelector('input[name="fee"]:checked').value;
+
+function renderFields() {
+  $("fields").innerHTML = Object.entries(FIELDS).map(([k, [label, opts]]) => `
+    <div><label for="f_${k}">${label}</label><select id="f_${k}">
+      ${Object.entries(opts).map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}
+    </select></div>`).join("");
+  $("fields").addEventListener("change", () => { markPreset(null); markStale(); });
+}
+function applyPreset(name) {
+  const p = { ...DEFAULTS, ...PRESETS[name] };
+  for (const k of Object.keys(FIELDS)) $("f_" + k).value = p[k];
+  markPreset(name); markStale();
+}
+function markPreset(name) {
+  document.querySelectorAll("#presets button").forEach((b) => b.classList.toggle("on", b.dataset.p === name));
+}
+function profile() {
+  return Object.fromEntries(Object.keys(FIELDS).map((k) => [k, NUMERIC.includes(k) ? +$("f_" + k).value : $("f_" + k).value]));
+}
+$("presets").innerHTML = Object.keys(PRESETS).map((p) => `<button data-p="${p}">${p}</button>`).join("");
+$("presets").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) applyPreset(b.dataset.p); });
+
+// downPayment (AED string): pay this much upfront and finance only the rest of the same order.
+function cartBody(downPayment) {
+  const items = CART.filter((i) => i.qty > 0).map((i) => ({ name: i.name, unit_price: i.price.toFixed(2), quantity: i.qty }));
+  const body = { customer_id: customerId, merchant: "Demo Electronics", items, cadence: $("cadence").value, fee_mode: feeMode(), profile: profile(), start_date: today };
+  if (downPayment) body.down_payment = downPayment;
+  return body;
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data));
+  return data;
+}
+
+async function doCheckout(downPayment) {
+  if (total() <= 0) return;
+  $("pay").disabled = true;
+  try {
+    const res = await api("/v1/checkout", { method: "POST", body: JSON.stringify(cartBody(downPayment)),
+                                           headers: { "Idempotency-Key": crypto.randomUUID() } });
+    renderDecision(res);
+  } catch (err) {
+    $("result").innerHTML = `<h2>Something went wrong</h2><p class="muted">${esc(err.message)}</p>`;
+  } finally { $("pay").disabled = false; }
+}
+$("pay").addEventListener("click", () => doCheckout());
+
+function bars(decision) {
+  const items = [...decision.risk_factors, ...decision.strengths].sort((a, b) => b.impact - a.impact);
+  if (!items.length) return "";
+  const max = Math.max(...items.map((i) => Math.abs(i.impact)), 0.01);
+  return `<div class="bars">${items.map((i) => {
+    const w = Math.abs(i.impact) / max * 50, pos = i.impact > 0;
+    return `<div class="bar"><span>${esc(LABELS[i.feature] || i.feature)}</span><div class="track"><div class="mid"></div>
+      <div class="fill" style="${pos ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:var(${pos ? "--warn" : "--accent"})"></div></div></div>`;
+  }).join("")}</div><p class="muted" style="font-size:12px">Bars to the right push towards decline, to the left towards approval, compared with an average applicant.</p>`;
+}
+
+// "Paid AED 1,687.50 today (AED 1,457.50 upfront + AED 230.00 first instalment), then 3 × AED 230.00."
+function partialSummary(res) {
+  if (!res.plan || !fils(res.down_payment)) return "";
+  const [i1, i2] = res.plan.instalments;
+  const today = fils(res.down_payment) + fils(i1.amount);
+  return `<p>Paid ${aed(today / 100)} today (${aed(res.down_payment)} upfront + ${aed(i1.amount)} first instalment), then 3 × ${aed(i2.amount)}.</p>`;
+}
+
+function renderDecision(res) {
+  const d = res.decision;
+  const pd = d.probability_of_default != null ? `Estimated default risk ${fmtRisk(d.probability_of_default, d.threshold, d.approved)} (approve below ${(d.threshold * 100).toFixed(0)}%).` : "Decided by a policy rule before the model ran.";
+  let html = `<h2>Decision</h2>
+    <span class="badge ${d.approved ? "ok" : "no"}">${d.approved ? "Approved" : "Not approved"}</span>
+    <span class="muted" style="margin-left:8px">${aed(res.order_total)}</span>
+    ${partialSummary(res)}
+    <ul class="reasons">${d.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+    <p class="muted">${pd}</p>${bars(d)}`;
+  let upfront = "0.00";
+  if (!d.approved && d.approved_up_to) {
+    // Same order, same total: the shopper pays the difference now and only the approved amount is split in 4.
+    // All in whole fils, the same split as the API: leftover fils go on the first instalment.
+    const upFils = Math.round(res.order_total * 100) - Math.round(d.approved_up_to * 100);
+    const [firstFils, restFils] = split4(Math.round(d.approved_up_to * 100));
+    upfront = (upFils / 100).toFixed(2);
+    if (upFils > 0) {
+      const every = $("cadence").value === "monthly" ? "monthly" : "every 2 weeks";
+      html += `<button class="cta secondary" id="counter">Pay ${aed((upFils + firstFils) / 100)} today, then 3 × ${aed(restFils / 100)}</button>
+        <p class="muted" style="font-size:12px">Order stays ${aed(res.order_total)}: ${aed(upFils / 100)} upfront + ${aed(firstFils / 100)} first instalment today, then 3 ${every} payments of ${aed(restFils / 100)}.</p>`;
+    }
+  }
+  $("result").innerHTML = `<div class="stale-note">Inputs changed. Click Continue to re-evaluate.</div>` + html + `<div id="plan"></div>`;
+  $("result").dataset.has = "1"; $("result").classList.remove("stale");
+  if ($("counter")) $("counter").addEventListener("click", () => doCheckout(upfront));
+  currentPlan = res.plan;
+  if (currentPlan) renderPlan(currentPlan);
+}
+
+// Paid so far, reconciled to the order total. With an upfront payment:
+// "Paid today AED 1,687.50 (AED 1,457.50 upfront + AED 230.00 #1)".
+function totalsLead(plan) {
+  const down = fils(plan.down_payment);
+  if (!down) return `Paid ${aed(plan.paid)}`;
+  const paid = (down + fils(plan.paid)) / 100;
+  const paidNums = plan.instalments.filter((i) => i.paid_on).map((i) => "#" + i.number);
+  const onlyFirst = paidNums.length === 1;
+  const lead = plan.as_of === plan.created_on ? "Paid today" : "Paid";
+  return `${lead} ${aed(paid)} (${aed(plan.down_payment)} upfront + ${aed(plan.paid)} ${onlyFirst ? paidNums[0] : "in instalments"})`;
+}
+
+function renderPlan(plan) {
+  const next = plan.instalments.find((i) => !i.paid_on);
+  $("plan").innerHTML = `
+    <h2 style="margin-top:24px">Payment plan · ${esc(plan.status.replace("_", " "))}<span class="stage ${plan.collections_stage}">${STAGES[plan.collections_stage]}</span></h2>
+    <ul class="schedule">${fils(plan.down_payment) ? `
+      <li><span class="dot paid"></span>
+        <span>${aed(plan.down_payment)}<br><span class="pill">Upfront · Paid ${fmtDate(plan.created_on)}</span></span>
+        <span class="pill">Upfront</span></li>` : ""}${plan.instalments.map((i) => `
+      <li><span class="dot ${i.paid_on ? "paid" : i.status}"></span>
+        <span>${aed(i.amount)}${+i.late_fee ? ` <span class="pill late">+ ${aed(i.late_fee)} late fee</span>` : ""}<br>
+          <span class="pill ${i.status === "late" ? "late" : ""}">${i.paid_on ? "Paid " + fmtDate(i.paid_on) : "Due " + fmtDate(i.due_date) + " · " + i.status.replaceAll("_", " ")}</span></span>
+        <span class="pill">#${i.number}</span></li>`).join("")}
+    </ul>
+    <p class="muted">${totalsLead(plan)} · Outstanding ${aed(plan.outstanding)}${fils(plan.down_payment) ? ` · Order total ${aed(plan.order_total)}` : ""}${plan.fee_mode === "late_fee" ? ` · Late fees ${aed(plan.late_fees)}` : " · No late fees"}${plan.can_shop ? "" : " · <b style='color:var(--warn)'>New purchases paused</b>"}</p>
+    ${plan.collections_events.length ? `<ul class="events">${plan.collections_events.map((e) => `<li><b>${fmtDate(e.on)}</b> · ${esc(e.description)}</li>`).join("")}</ul>` : ""}
+    <div class="row">
+      <div><label for="asof">See the plan on a date</label><input type="date" id="asof" value="${plan.as_of}" min="${plan.created_on}"></div>
+      <div>${next ? `<button class="cta" id="paynext" style="margin:0">Pay #${next.number} on this date</button>` : ""}</div>
+    </div>
+    <p class="muted" style="font-size:12px">${plan.fee_mode === "late_fee"
+      ? "Comparison mode: flat AED 25 after a 3-day grace period, never more than half the instalment, capped at 10% of the order."
+      : "No late fees or interest. Reminders 3 days before and on each due date. After a 3-day grace period, new purchases are paused until the payment is made. At 30 days overdue the plan is flagged for credit bureau reporting (AECB / SIMAH)."}</p>`;
+  $("asof").addEventListener("change", async (e) => {
+    currentPlan = await api(`/v1/plans/${plan.plan_id}?as_of=${e.target.value}`); renderPlan(currentPlan);
+  });
+  if (next) $("paynext").addEventListener("click", async () => {
+    try {
+      currentPlan = await api(`/v1/plans/${plan.plan_id}/instalments/${next.number}/pay`, { method: "POST", body: JSON.stringify({ paid_on: $("asof").value }) });
+      renderPlan(currentPlan);
+    } catch (err) { alertInline(err.message); }
+  });
+}
+function alertInline(msg) { $("plan").insertAdjacentHTML("beforeend", `<p class="pill late">${esc(msg)}</p>`); }
+
+renderFields(); applyPreset("Strong"); renderCart();
+</script>
+</body>
+</html>
