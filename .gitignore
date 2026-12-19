@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.db
+.pytest_cache/
+models/model.joblib
+.env
+.env.*
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+.mypy_cache/
+.ruff_cache/

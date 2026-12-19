@@ -1,0 +1,3 @@
+german.csv: UCI Statlog (German Credit Data), Hans Hofmann, 1994.
+https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data (CC BY 4.0).
+Columns are coded (A11, A12...). app/features.py maps them to readable values.
