@@ -9,7 +9,7 @@ jobs:
         with: { python-version: "3.13", cache: pip }
       - run: pip install -r requirements-dev.txt
       - run: python -m ml.train
-      - run: pytest -q
+      - run: python -m pytest -q
   docker:
     runs-on: ubuntu-latest
     steps:
