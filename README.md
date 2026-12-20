@@ -2,7 +2,9 @@
 
 A small buy-now-pay-later service: a shopper splits an order into four interest-free payments, and a credit risk API decides in milliseconds whether to approve, says why in plain language, and offers a smaller amount when it can't approve the full one.
 
-**[Live Demo URL]** · **[90-Second Demo Video]** · [Model card](/model-card) · [API docs](/docs)
+**[Live demo](https://pay-in-4-checkout.onrender.com)** · **[90-Second Demo Video]** · [Model card](https://pay-in-4-checkout.onrender.com/model-card) · [API docs](https://pay-in-4-checkout.onrender.com/docs)
+
+> The demo runs on Render's free tier, so the first request after it has been idle can take about 50 seconds while the service wakes up. Data resets whenever it restarts.
 
 **Stack:** Python 3.13, FastAPI, scikit-learn, SQLite, vanilla JS, Docker, GitHub Actions.
 
